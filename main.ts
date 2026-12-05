@@ -41,7 +41,7 @@ const EXIT_SLIPPAGE_BPS = 3000;
 // Guardrail pacing: the run needs 20 coins with a >=0.01 SOL round trip and a drawdown under 50%.
 const TARGET_COINS = 22;
 const PROBE_SOL = 0.012;
-const PACE_SECS = 14_400;
+const PACE_SECS = 14_400; // the dev window is 4 hours of block time
 
 interface Trade { slot: number; buy: boolean; sol: number; user: string; price: number }
 interface Tape { created: number | null; trades: Trade[]; entries: number; lastExit: number }
@@ -106,11 +106,6 @@ await runBot({
   onBatch(state: BotState, batch: Batch): OrderInput[] {
     const now = batch.slot;
     const traded = new Set<Pubkey>();
-    const probesDone = new Set<Pubkey>();
-    for (const f of batch.fills) {
-      if (f.status !== 'filled' || f.client_id.startsWith('_')) continue;
-      probesDone.add(f.mint);
-    }
     for (const e of batch.events) {
       if (e.event === 'CreateEvent') tapeOf(e.mint).created = e.slot;
       else if (e.event === 'TradeEvent') {
